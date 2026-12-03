@@ -8,11 +8,12 @@
 <title>冷蔵庫パートナー</title>
 <meta name="apple-mobile-web-app-title" content="冷蔵庫パートナー">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=planner1">
 <script src="data.js" defer></script>
 <script src="catalog-foods.js" defer></script>
 <script src="catalog-recipes.js" defer></script>
-<script src="app.js" defer></script>
+<script src="planner.js" defer></script>
+<script src="app.js?v=planner1" defer></script>
 </head>
 <body>
 <header><div class="bar wrap"><a href="./" class="brand"><span class="brand-mark" aria-hidden="true"></span> 冷蔵庫パートナー</a><nav class="page-tabs" aria-label="画面切り替え"><a href="#recipes" data-page-link aria-current="page">献立</a><a href="#fridge" data-page-link>冷蔵庫メモ</a><a href="#shopping" data-page-link>おつかいメモ</a></nav></div></header>
@@ -23,6 +24,21 @@
 <div class="hero-copy"><h1>冷蔵庫から、<br>今日のごはん。</h1><p>家にある食材で、何を作ろう？</p><a class="primary" href="#fridge">食材を入れる</a></div>
 <div class="hero-photo"><img src="hero.webp" alt="" width="1200" height="800" fetchpriority="high"></div>
 </section>
+
+<details class="panel meal-plan">
+<summary>使い切る献立</summary>
+<form id="plan-form">
+<div class="plan-fields">
+<div><label for="plan-days">日数</label><input id="plan-days" type="number" min="1" max="7" value="3" required></div>
+<div><label for="plan-people">人数</label><input id="plan-people" type="number" min="1" max="12" value="2" required></div>
+<div><label for="plan-dishes">1日の品数</label><select id="plan-dishes"><option value="1">1品（メイン）</option><option value="2">2品（メイン・副菜）</option><option value="3">3品（メイン・副菜・汁物）</option></select></div>
+<div><label for="plan-shopping">買い足し</label><select id="plan-shopping"><option value="2">期間全体で2種類まで</option><option value="0">買い足しなし</option><option value="any">上限なし・使い切り優先</option></select></div>
+</div>
+<button class="primary" type="submit">献立を組む</button>
+</form>
+<p id="plan-status" class="muted" role="status"></p>
+<div id="plan-results" hidden></div>
+</details>
 
 <div class="section-head recipe-heading"><h2 id="recipe-title">今日の献立</h2><span id="result-count"></span>
 <div class="recipe-view" role="group" aria-label="献立の表示">

@@ -410,3 +410,39 @@ footer {
   .card .recipe-photo { grid-column: 1 / -1 }
   .card:has(.recipe-photo) .card-open { grid-row: 3 / span 2 }
 }
+
+.meal-plan { margin-bottom: 24px }
+.meal-plan > summary {
+  cursor: pointer;
+  font: 700 1.25rem/1.4 var(--heading);
+  padding: 3px 0;
+}
+.meal-plan[open] > summary { margin-bottom: 14px }
+.plan-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(155px, 1.5fr) minmax(165px, 1.5fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.plan-fields label { display: block; margin-bottom: 4px }
+#plan-status:empty { display: none }
+#plan-results:not([hidden]) { display: grid; gap: 10px }
+.plan-day, .plan-summary { border: 1px solid var(--line); padding: 10px 12px }
+.plan-day h3, .plan-summary h3, .plan-summary summary { margin: 0; font-size: 1rem }
+.plan-summary summary { font-weight: 700; cursor: pointer }
+.plan-day ul, .plan-summary ul { margin: 5px 0; padding: 0; list-style: none }
+.plan-day li { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.plan-day li + li { border-top: 1px solid var(--line) }
+.plan-recipe {
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  white-space: normal;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plan-day > button, .plan-summary > button { margin-top: 5px }
+@media (max-width: 760px) {
+  .plan-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

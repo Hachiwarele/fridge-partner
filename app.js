@@ -36,6 +36,7 @@
   let filter = 'all';
   let recipeView = 'list';
   let active = null;
+  let mealPlan = null;
   const dialog = byId('detail');
   const transferDialog = byId('transfer');
   const transferFood = byId('transfer-food');
@@ -118,6 +119,9 @@
   }
 
   function renderRecipes() {
+    if (mealPlan && mealPlan.inventory !== inventorySnapshot()) {
+      clearMealPlan('冷蔵庫の在庫が変わりました。最新の在庫で献立を組み直せます。');
+    }
     const ranked = recipes.map(recipe => ({ recipe, lacks: missing(recipe[4]) }));
     ranked.sort((a, b) => a.lacks.length - b.lacks.length);
     const counts = { all: ranked.length, ready: 0, one: 0 };
@@ -282,14 +286,15 @@
     byId('nutrition').replaceChildren(...blocks);
   }
 
-  function openRecipe(recipe) {
-    const [title, category, minutes, servings, ingredients, instructions, equipment] = recipe;
+  function openRecipe(recipe, servings = recipe[3]) {
+    const [title, category, minutes, baseServings, ingredients, instructions, equipment] = recipe;
     active = { servings, rows: [] };
     byId('detail-title').textContent = title;
     byId('detail-meta').textContent = `${category} · 約${minutes}分`;
     byId('steps').textContent = instructions;
     byId('servings').value = servings;
-    const rows = Object.entries(ingredients).map(([id, mass]) => {
+    const rows = Object.entries(ingredients).map(([id, baseMass]) => {
+      const mass = +(baseMass * servings / baseServings).toFixed(6);
       const [name, unit, factor] = foods[id];
       const exactCount = Number.isInteger(mass / factor);
       const initialUnit = exactCount ? unit : 'g';
@@ -505,9 +510,8 @@
     input.value = '';
   });
 
-  byId('shop-shortfall').addEventListener('click', () => {
-    for (const [id, required] of missing(active.used)) {
-      const amount = required - available(id);
+  function addShoppingAmounts(shortages) {
+    for (const [id, amount] of shortages) {
       const item = state.shopping.find(entry => entry.food === id && !entry.done);
       if (item && amount > item.grams) {
         item.grams = amount;
@@ -517,6 +521,10 @@
     }
     save();
     renderShopping();
+  }
+
+  byId('shop-shortfall').addEventListener('click', () => {
+    addShoppingAmounts(missing(active.used).map(([id, required]) => [id, required - available(id)]));
     byId('detail-status').textContent = '不足分をおつかいメモに入れました。同じ食材は多い方の量を残します。';
   });
 
@@ -547,6 +555,125 @@
     byId('cooking-status').textContent = '使った分を冷蔵庫の在庫から減らしました。';
     byId('recipe-title').setAttribute('tabindex', '-1');
     byId('recipe-title').focus();
+  });
+
+  function inventorySnapshot() {
+    return JSON.stringify([state.pantry, state.stock]);
+  }
+
+  function clearMealPlan(message) {
+    mealPlan = null;
+    byId('plan-results').hidden = true;
+    byId('plan-results').replaceChildren();
+    byId('plan-status').textContent = message;
+  }
+
+  function createMealPlan(settings, prefix = [], excludeMain) {
+    const { days, used } = window.fridgePlanner.build({
+      ...settings, recipes, available, prefix, excludeMain,
+      usesStock: id => foods[id][7] !== '調味料'
+    });
+    return { days, used, settings, inventory: inventorySnapshot() };
+  }
+
+  function planAmount(id, grams) {
+    const { unit } = state.stock[id] ?? { unit: 'g' };
+    const amount = grams / options(id)[unit];
+    return fmt(amount) + unit;
+  }
+
+  function renderMealPlan(focusDay) {
+    const { days, used, settings } = mealPlan;
+    const status = byId('plan-status');
+    status.textContent = days.length === settings.days
+      ? `${settings.people}人分で${days.length}日分の候補を組みました。`
+      : `この条件で組めたのは${days.length}日分です。日数・品数・買い足しの条件を調整できます。`;
+
+    const dayCards = days.map((recipesForDay, day) => {
+      const section = make('section', null, 'plan-day');
+      const list = make('ul');
+      for (const recipe of recipesForDay) {
+        const row = make('li');
+        const open = make('button', recipe[0], 'plan-recipe');
+        open.type = 'button';
+        open.addEventListener('click', () => openRecipe(recipe, settings.people));
+        row.append(open, make('span', recipe[2] + '分', 'muted'));
+        list.append(row);
+      }
+      const replace = make('button', 'メインを変更', 'subtle');
+      replace.type = 'button';
+      replace.setAttribute('aria-label', (day + 1) + '日目のメインを変更');
+      replace.addEventListener('click', () => {
+        const alternative = createMealPlan(settings, days.slice(0, day), recipesForDay[0]);
+        if (alternative.days.length < days.length) {
+          status.textContent = 'この条件で入れ替えられるメインが見つかりませんでした。';
+          return;
+        }
+        mealPlan = alternative;
+        renderMealPlan(day);
+      });
+      if (focusDay === day) replace.setAttribute('data-plan-focus', '');
+      section.append(make('h3', (day + 1) + '日目'), list, replace);
+      return section;
+    });
+
+    const shortages = missing(used).map(([id, need]) => [id, need - available(id)]);
+    const shopping = make('section', null, 'plan-summary');
+    shopping.append(make('h3', '買い足し'));
+    if (shortages.length) {
+      const list = make('ul');
+      list.append(...shortages.map(([id, amount]) => make('li', foods[id][0] + ' 約' + fmt(amount) + 'g')));
+      const add = make('button', 'おつかいメモに追加', 'subtle');
+      add.type = 'button';
+      add.addEventListener('click', () => {
+        addShoppingAmounts(shortages);
+        status.textContent = '期間全体の不足分をおつかいメモに追加しました。';
+      });
+      shopping.append(list, add);
+    } else {
+      shopping.append(make('p', '買い足しはありません。', 'muted'));
+    }
+
+    const remainder = make('details', null, 'plan-summary');
+    remainder.append(make('summary', '使う量と残る量'));
+    const usageList = make('ul');
+    for (const [id, required] of Object.entries(used)) {
+      const total = available(id);
+      if (!Number.isFinite(total) || total <= 0) continue;
+      const consumed = Math.min(required, total);
+      usageList.append(make('li', foods[id][0] + ' ' + planAmount(id, consumed) + '使う・' +
+        planAmount(id, total - consumed) + '残る'));
+    }
+    remainder.append(usageList.children.length ? usageList : make('p', '使う在庫はありません。', 'muted'));
+
+    const result = byId('plan-results');
+    result.replaceChildren(...dayCards, shopping, remainder);
+    result.hidden = false;
+    result.querySelector('[data-plan-focus]')?.focus({ preventScroll: true });
+  }
+
+  byId('plan-form').addEventListener('input', () => {
+    if (mealPlan) clearMealPlan('条件を変更しました。「献立を組む」を押すと更新できます。');
+  });
+  byId('plan-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!Object.keys(state.stock).length) {
+      clearMealPlan('冷蔵庫メモに食材を登録すると、使い切る献立を組めます。');
+      return;
+    }
+    const shopping = byId('plan-shopping').value;
+    const settings = {
+      days: byId('plan-days').valueAsNumber,
+      people: byId('plan-people').valueAsNumber,
+      dishes: Number(byId('plan-dishes').value),
+      maxMissing: shopping === 'any' ? Infinity : Number(shopping)
+    };
+    mealPlan = createMealPlan(settings);
+    if (!mealPlan.days.length) {
+      clearMealPlan('この条件で組める献立が見つかりませんでした。品数を減らすか、買い足しの条件を調整できます。');
+      return;
+    }
+    renderMealPlan();
   });
 
   renderShopping();
