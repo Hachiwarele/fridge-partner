@@ -34,7 +34,7 @@
 
   const state = load();
   let filter = 'all';
-  let recipeView = 'photo';
+  let recipeView = 'list';
   let active = null;
   const dialog = byId('detail');
   const transferDialog = byId('transfer');
