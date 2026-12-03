@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf7ed">
+<meta name="description" content="冷蔵庫にある食材から献立を探して、分量に合わせた栄養を計算。">
+<title>冷蔵庫パートナー</title>
+<link rel="stylesheet" href="style.css">
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="bar wrap"><a href="./" class="brand"><span class="brand-mark" aria-hidden="true"></span> 冷蔵庫パートナー</a><nav class="page-tabs" aria-label="画面切り替え"><a href="#recipes" data-page-link aria-current="page">献立</a><a href="#fridge" data-page-link>冷蔵庫メモ</a><a href="#shopping" data-page-link>おつかいメモ</a></nav></div></header>
+<main class="wrap">
+<p id="save-status" class="muted" role="status"></p>
+<section id="recipes" data-page aria-labelledby="recipe-title">
+<section class="hero">
+<div class="hero-copy"><h1>冷蔵庫から、<br>今日のごはん。</h1><p>家にある食材で、何を作ろう？</p><a class="primary" href="#fridge">食材を入れる</a></div>
+<div class="hero-photo"><img src="hero.webp" alt="" width="1200" height="800" fetchpriority="high"></div>
+</section>
+
+<div class="section-head recipe-heading"><h2 id="recipe-title">今日の献立</h2><span id="result-count"></span>
+<div class="recipe-view" role="group" aria-label="献立の表示">
+<button type="button" data-recipe-view="photo" aria-pressed="true">写真</button>
+<button type="button" data-recipe-view="list" aria-pressed="false">一覧</button>
+</div></div>
+<div class="filters" aria-label="献立の絞り込み">
+<button type="button" data-filter="all" aria-pressed="true">すべて <span data-filter-count="all"></span></button>
+<button type="button" data-filter="ready" aria-pressed="false">今すぐ作れる <span data-filter-count="ready"></span></button>
+<button type="button" data-filter="one" aria-pressed="false">あと1品 <span data-filter-count="one"></span></button>
+</div>
+<p id="result-status" class="visually-hidden" role="status"></p>
+<p id="cooking-status" class="muted" role="status"></p><div id="cards"></div>
+</section>
+<section id="fridge" data-page hidden aria-labelledby="fridge-title"><div class="note-layout"><section class="panel">
+<div class="section-head"><h2 id="fridge-title">冷蔵庫メモ</h2><span id="count"></span></div>
+<form id="add">
+<label for="food-category">食材の種類</label>
+<select id="food-category"><option value="">すべての種類</option></select>
+<label for="search">食材を探す</label>
+<input id="search" type="search" placeholder="卵、キャベツ、豚肉…" autocomplete="off">
+<label for="food">食材を選ぶ</label><select id="food" required></select>
+<div class="quantity"><label class="visually-hidden" for="amount">分量</label><input id="amount" type="number" min="0.01" step="any" value="1" required><label class="visually-hidden" for="unit">単位</label><select id="unit"></select><button class="primary" type="submit">追加</button></div>
+</form>
+<fieldset id="inventory"><legend>登録した食材</legend><div id="stock"></div></fieldset>
+<label class="check"><input type="checkbox" id="pantry"> 基本の調味料は家にある</label>
+
+<button id="demo" type="button" class="subtle">卵・キャベツ・豚こまを試す</button>
+</section>
+<section class="panel notes" aria-labelledby="fridge-note-title">
+<h2 id="fridge-note-title">自由メモ</h2>
+<textarea id="fridge-note" rows="3" aria-labelledby="fridge-note-title" placeholder="例：豆腐は明日までに使う"></textarea>
+</section>
+</div></section>
+<section id="shopping" data-page hidden aria-labelledby="shopping-title">
+<div class="note-layout"><section class="panel"><div class="section-head"><h2 id="shopping-title">おつかいメモ</h2></div>
+<form id="shop-add">
+<label for="shop-food-category">食材の種類</label>
+<select id="shop-food-category"><option value="">すべての種類</option></select>
+<label for="shop-search">食材を探す</label>
+<input id="shop-search" type="search" placeholder="卵、キャベツ、豚肉…" autocomplete="off">
+<label for="shop-food">食材を選ぶ</label><select id="shop-food" required></select>
+<div class="quantity"><label class="visually-hidden" for="shop-amount">分量</label><input id="shop-amount" type="number" min="0.01" step="any" value="1" required><label class="visually-hidden" for="shop-unit">単位</label><select id="shop-unit"></select><button class="primary" type="submit">追加</button></div>
+</form>
+<p id="shopping-status" class="muted" role="status"></p></section>
+<section class="panel notes"><div class="section-head"><h2>買うものリスト</h2><span id="shopping-count"></span></div>
+<form id="shopping-form" class="quantity">
+<label class="visually-hidden" for="shopping-text">買うもの</label>
+<input id="shopping-text" required maxlength="120" placeholder="買うものを入力">
+<button type="submit" class="subtle">追加</button>
+</form>
+<div id="shopping-list"></div></section></div>
+</section>
+</main>
+<dialog id="transfer" aria-labelledby="transfer-title">
+<div class="dialog-inner">
+<h2 id="transfer-title" tabindex="-1" autofocus>冷蔵庫に入れる</h2>
+<p id="transfer-source" class="muted"></p>
+<form id="transfer-form">
+<div id="transfer-food-field" hidden>
+<label for="transfer-food">食材</label>
+<select id="transfer-food" required disabled></select>
+</div>
+<div class="quantity">
+<label class="visually-hidden" for="transfer-amount">買った量</label>
+<input id="transfer-amount" type="number" min="0.000001" step="any" required>
+<label class="visually-hidden" for="transfer-unit">単位</label>
+<select id="transfer-unit" required></select>
+<button type="submit" class="primary">冷蔵庫に追加</button>
+</div>
+</form>
+<form method="dialog" class="transfer-cancel"><button class="subtle">キャンセル</button></form>
+</div>
+</dialog>
+<dialog id="detail" aria-labelledby="detail-title">
+<div class="dialog-inner"><div class="section-head"><h2 id="detail-title"></h2><form method="dialog"><button class="subtle">閉じる</button></form></div>
+<p id="detail-meta" class="muted"></p>
+<label for="servings">何人分作る？</label><input id="servings" type="number" min="1" max="30" step="1">
+<fieldset><legend>今回使う量</legend><div id="portions"></div></fieldset>
+<p class="muted">個数から換算した重さと栄養値は目安です。肉や魚は加熱前、ごはんは炊いた後の重さです。</p>
+<div id="nutrition" aria-live="polite"></div>
+<div class="recipe-actions">
+<button type="button" class="primary" id="cooked">つくった！</button>
+<button type="button" class="subtle" id="shop-shortfall">不足分をおつかいメモへ</button>
+</div>
+<p id="detail-status" class="muted" role="status"></p>
+<section id="cook-confirm" hidden aria-labelledby="cook-title">
+<h3 id="cook-title">冷蔵庫から減らす分</h3><ul id="cook-amounts"></ul>
+<button type="button" id="apply-cooked" class="primary">在庫に反映</button>
+<button type="button" id="cancel-cooked" class="subtle">キャンセル</button>
+</section>
+<h3>作り方</h3><p id="steps"></p>
+<section class="equipment" aria-labelledby="equipment-title"><h3 id="equipment-title">必要な調理器具</h3><ul id="equipment"></ul></section>
+</div>
+</dialog>
+<footer class="wrap">冷蔵庫パートナー <span>食材はこのブラウザに保存されます。</span></footer>
+</body>
+</html>
