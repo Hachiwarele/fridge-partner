@@ -26,6 +26,16 @@ a { color: inherit; text-decoration: none }
 :focus-visible { outline: 3px solid #9a6541; outline-offset: 3px }
 .wrap { width: min(1120px, calc(100% - 56px)); margin: auto }
 header { border-bottom: 1px solid var(--line) }
+@media (max-width: 760px) and (display-mode: standalone) {
+  header { padding-top: max(16px, env(safe-area-inset-top, 0px)) }
+
+  /* WebKit uses the opaque top container for the system scroll edge at rest. */
+  html[data-at-scroll-top] header {
+    position: sticky;
+    top: 0;
+    background: var(--page);
+  }
+}
 .bar, .section-head, .quantity, nav, footer {
   display: flex;
   align-items: center;

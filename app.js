@@ -717,6 +717,14 @@
       else link.removeAttribute('aria-current');
     }
   }
+  function updateScrollEdge() {
+    document.documentElement.toggleAttribute('data-at-scroll-top', window.scrollY <= 1);
+  }
+
+  window.addEventListener('scroll', updateScrollEdge, { passive: true });
+  window.addEventListener('pageshow', updateScrollEdge);
+  updateScrollEdge();
+
   window.addEventListener('hashchange', () => {
     showPage();
     window.scrollTo({ top: 0, behavior: 'instant' });
